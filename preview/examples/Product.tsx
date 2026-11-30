@@ -23,7 +23,8 @@ const gallery: { label: string; gradient: string }[] = [
   { label: 'Packaging', gradient: 'from-muted-foreground/25 via-muted to-accent/25' },
 ]
 
-const specs: { label: string; value: JSX.Element }[] = [
+/** A function, not a constant: the Badge is JSX and must be created inside the component's root. */
+const specs = (): { label: string; value: JSX.Element }[] => [
   { label: 'Driver', value: '40mm dynamic, neodymium' },
   { label: 'Battery life', value: 'Up to 38 hours' },
   { label: 'Connectivity', value: 'Bluetooth 5.3 · USB-C · 3.5mm' },
@@ -156,7 +157,7 @@ export default function Product(): JSX.Element {
             {
               value: 'specs',
               label: 'Specs',
-              content: <Descriptions columns={2} items={specs} />,
+              content: <Descriptions columns={2} items={specs()} />,
             },
             {
               value: 'reviews',

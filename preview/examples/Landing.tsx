@@ -132,12 +132,14 @@ const SHOWCASE_SCREENS: ShowcaseScreen[] = [
   { icon: Settings, title: 'Settings' },
 ]
 
-const SHOWCASE_SLIDES: JSX.Element[] = SHOWCASE_SCREENS.map((screen) => (
-  <div class="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card p-6 text-center shadow-sm">
-    <screen.icon class="h-8 w-8 text-primary" />
-    <span class="text-base font-semibold">{screen.title}</span>
-  </div>
-))
+/** Slides and cards are JSX: built when the component renders (inside its root), not at import. */
+const showcaseSlides = (): JSX.Element[] =>
+  SHOWCASE_SCREENS.map((screen) => (
+    <div class="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card p-6 text-center shadow-sm">
+      <screen.icon class="h-8 w-8 text-primary" />
+      <span class="text-base font-semibold">{screen.title}</span>
+    </div>
+  ))
 
 interface CollectionCard {
   icon: (props: { class?: string }) => JSX.Element
@@ -152,12 +154,13 @@ const COLLECTIONS: CollectionCard[] = [
   { icon: Blocks, label: 'Patterns' },
 ]
 
-const COLLECTION_CARDS: JSX.Element[] = COLLECTIONS.map((collection) => (
-  <div class="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center">
-    <collection.icon class="h-6 w-6 text-primary" />
-    <span class="text-sm font-semibold">{collection.label}</span>
-  </div>
-))
+const collectionCards = (): JSX.Element[] =>
+  COLLECTIONS.map((collection) => (
+    <div class="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center">
+      <collection.icon class="h-6 w-6 text-primary" />
+      <span class="text-sm font-semibold">{collection.label}</span>
+    </div>
+  ))
 
 interface GlobeMarker {
   lat: number
@@ -273,7 +276,7 @@ export default function Landing(): JSX.Element {
             A quick look at a few screens, built entirely from A4ui primitives.
           </p>
         </div>
-        <Carousel3D variant="coverflow" slides={SHOWCASE_SLIDES} class="mx-auto max-w-3xl" />
+        <Carousel3D variant="coverflow" slides={showcaseSlides()} class="mx-auto max-w-3xl" />
       </section>
 
       {/* Watch the demo */}
@@ -319,7 +322,7 @@ export default function Landing(): JSX.Element {
           </p>
         </div>
         <div class="flex justify-center">
-          <CardSpread layout="wheel" aria-label="A4ui pattern collections" items={COLLECTION_CARDS} />
+          <CardSpread layout="wheel" aria-label="A4ui pattern collections" items={collectionCards()} />
         </div>
       </section>
 
