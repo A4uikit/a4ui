@@ -2,6 +2,7 @@
 // Theme-agnostic: only semantic tokens/utilities, so it reskins under any theme.
 import { File, Folder, Image, Music } from 'lucide-solid'
 import { createSignal, For, Show, type JSX } from 'solid-js'
+import { Dynamic } from 'solid-js/web'
 
 import {
   Badge,
@@ -27,7 +28,7 @@ interface FileEntry {
   modified: string
   type: string
   tone: BadgeTone
-  icon: JSX.Element
+  icon: Icon
 }
 
 /** Row payload for the file-listing {@link TreeTable}: folders and files share one shape. */
@@ -38,10 +39,11 @@ interface FsRowData {
   kind: 'folder' | 'file'
   type?: string
   tone?: BadgeTone
-  icon: JSX.Element
+  icon: Icon
 }
 
-const folders: TreeNode[] = [
+/** The a4ui Tree takes icon elements, so the tree is built inside the component (a reactive root). */
+const folderTree = (): TreeNode[] => [
   {
     id: 'documents',
     label: 'Documents',
@@ -83,10 +85,9 @@ const folderModified: Record<string, string> = {
   archive: 'May 2, 2026',
 }
 
-const docIcon = <File class="h-4 w-4 text-muted-foreground" />
-const imageIcon = <Image class="h-4 w-4 text-muted-foreground" />
-const audioIcon = <Music class="h-4 w-4 text-muted-foreground" />
-const folderIcon = <Folder class="h-4 w-4 text-muted-foreground" />
+/** Data holds icon components, not elements: JSX at module scope would run outside a reactive root,
+ * and one element can't sit in several rows. The cell renders the icon. */
+type Icon = (props: { class?: string }) => JSX.Element
 
 const filesByFolder: Record<string, FileEntry[]> = {
   documents: [
@@ -96,7 +97,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jul 13, 2026',
       type: 'PDF',
       tone: 'danger',
-      icon: docIcon,
+      icon: File,
     },
     {
       name: 'Notes.md',
@@ -104,7 +105,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jul 14, 2026',
       type: 'Markdown',
       tone: 'info',
-      icon: docIcon,
+      icon: File,
     },
     {
       name: 'Budget.xlsx',
@@ -112,7 +113,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jul 5, 2026',
       type: 'Sheet',
       tone: 'success',
-      icon: docIcon,
+      icon: File,
     },
   ],
   invoices: [
@@ -122,7 +123,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jul 10, 2026',
       type: 'PDF',
       tone: 'danger',
-      icon: docIcon,
+      icon: File,
     },
     {
       name: 'INV-1041.pdf',
@@ -130,7 +131,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jun 30, 2026',
       type: 'PDF',
       tone: 'danger',
-      icon: docIcon,
+      icon: File,
     },
   ],
   contracts: [],
@@ -141,7 +142,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jul 16, 2026',
       type: 'Image',
       tone: 'info',
-      icon: imageIcon,
+      icon: Image,
     },
     {
       name: 'promo.mp4',
@@ -149,7 +150,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jul 11, 2026',
       type: 'Video',
       tone: 'warning',
-      icon: imageIcon,
+      icon: Image,
     },
   ],
   photos: [
@@ -159,7 +160,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jul 15, 2026',
       type: 'Image',
       tone: 'info',
-      icon: imageIcon,
+      icon: Image,
     },
     {
       name: 'sunset.jpg',
@@ -167,7 +168,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jul 15, 2026',
       type: 'Image',
       tone: 'info',
-      icon: imageIcon,
+      icon: Image,
     },
     {
       name: 'city.jpg',
@@ -175,7 +176,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jul 8, 2026',
       type: 'Image',
       tone: 'info',
-      icon: imageIcon,
+      icon: Image,
     },
   ],
   audio: [
@@ -185,7 +186,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jul 9, 2026',
       type: 'Audio',
       tone: 'neutral',
-      icon: audioIcon,
+      icon: Music,
     },
     {
       name: 'outro.wav',
@@ -193,7 +194,7 @@ const filesByFolder: Record<string, FileEntry[]> = {
       modified: 'Jun 20, 2026',
       type: 'Audio',
       tone: 'neutral',
-      icon: audioIcon,
+      icon: Music,
     },
   ],
   archive: [],
@@ -222,14 +223,12 @@ function buildFsRows(nodes: TreeNode[]): TreeTableRow<FsRowData>[] {
         size: '—',
         modified: folderModified[node.id] ?? '—',
         kind: 'folder',
-        icon: folderIcon,
+        icon: Folder,
       },
       children: [...childFolders, ...childFiles],
     }
   })
 }
-
-const fsRows = buildFsRows(folders)
 
 function findRow(id: string, rows: TreeTableRow<FsRowData>[]): TreeTableRow<FsRowData> | undefined {
   for (const row of rows) {
@@ -246,7 +245,7 @@ const fsColumns: TreeTableColumn<FsRowData>[] = [
     header: 'Name',
     cell: (row) => (
       <span class="inline-flex items-center gap-1.5">
-        {row.icon}
+        <Dynamic component={row.icon} class="h-4 w-4 text-muted-foreground" />
         <span>{row.name}</span>
       </span>
     ),
@@ -265,6 +264,8 @@ export default function Files(): JSX.Element {
   const [selected, setSelected] = createSignal('documents')
   const [open, setOpen] = createSignal(false)
 
+  const folders = folderTree()
+  const fsRows = buildFsRows(folders)
   const contents = (): TreeTableRow<FsRowData>[] => findRow(selected(), fsRows)?.children ?? []
 
   const crumbs = () => [
