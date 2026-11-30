@@ -616,6 +616,8 @@ test.describe('kanban', () => {
     const rich = page.getByTestId('kanban-rich')
     await expect(rich.getByText('Quote request · Acme')).toBeVisible()
     await expect(rich.getByText('Backlog board')).toBeVisible()
+    await expect(rich.getByRole('region', { name: 'Done' }).getByText('Nothing here yet.')).toBeVisible()
+    await expect(rich.getByRole('region', { name: 'Backlog' }).getByText('Nothing here yet.')).toHaveCount(0)
     await expect(rich.getByRole('region', { name: 'Backlog' })).toBeVisible()
     await expect(rich.getByRole('button', { name: 'Drag to move card' })).toHaveCount(0)
     await expect(
