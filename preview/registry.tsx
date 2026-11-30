@@ -7913,12 +7913,61 @@ const [burst, setBurst] = createSignal(0)
         },
         { id: 'done', title: 'Done', cards: [{ id: 't4', title: 'Set up CI' }] },
       ])
-      return <UI.Kanban columns={cols()} onChange={setCols} class="w-full" />
+      const rich: UI.KanbanColumn[] = [
+        {
+          id: 'r1',
+          title: 'Backlog',
+          cards: [{ id: 'r-1', title: 'Quote request', data: { client: 'Acme', total: '$1,200' } }],
+        },
+        {
+          id: 'r2',
+          title: 'Review',
+          cards: [{ id: 'r-2', title: 'Invoice 0042', data: { client: 'Globex', total: '$860' } }],
+        },
+      ]
+      return (
+        <div class="w-full space-y-6">
+          <div data-testid="kanban-grid">
+            <UI.Kanban columns={cols()} onChange={setCols} class="w-full" />
+          </div>
+          <div data-testid="kanban-rich">
+            <UI.Kanban
+              columns={rich}
+              draggable={false}
+              renderHeader={(c) => (
+                <div class="border-b border-border p-3 font-semibold">{c.title} board</div>
+              )}
+              renderCard={(card) => {
+                const d = card.data as { client: string; total: string }
+                return (
+                  <div class="flex items-center justify-between gap-2">
+                    <span>
+                      {card.title} · {d.client}
+                    </span>
+                    <UI.Button size="sm" variant="outline" onClick={() => {}}>
+                      {d.total}
+                    </UI.Button>
+                  </div>
+                )
+              }}
+            />
+          </div>
+        </div>
+      )
     },
     code: `import { Kanban } from '@a4ui/core'
 
 const [cols, setCols] = createSignal(columns)
-<Kanban columns={cols()} onChange={setCols} />`,
+// Responsive grid by default (layout="scroll" for a snapping row)
+<Kanban columns={cols()} onChange={setCols} />
+
+// Rich cards, custom header, read-only
+<Kanban
+  columns={columns}
+  draggable={false}
+  renderHeader={(col) => <h3>{col.title}</h3>}
+  renderCard={(card, col) => <MyRow row={card.data} />}
+/>`,
   },
   {
     id: 'gantt-chart',
