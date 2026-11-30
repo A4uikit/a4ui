@@ -6,6 +6,8 @@ changes, `patch` for fixes).
 
 ## [Unreleased]
 
+## [0.42.0] — 2026-11-30
+
 ### Added
 
 - `Kanban` `renderEmpty(column)`: content shown inside a column with no cards.
