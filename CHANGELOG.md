@@ -6,6 +6,8 @@ changes, `patch` for fixes).
 
 ## [Unreleased]
 
+## [0.43.0] — 2026-11-30
+
 ### Added
 
 - `BarChart` negative values: in `single` mode bars below zero grow down from a zero baseline in `negativeTone` (default `destructive`); `grouped` draws them below the baseline in their series color. `stacked` stays positive-only. Charts with no negatives render exactly as before.
