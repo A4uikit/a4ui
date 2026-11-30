@@ -6,6 +6,8 @@ changes, `patch` for fixes).
 
 ## [Unreleased]
 
+## [0.43.1] — 2026-11-30
+
 ### Fixed
 
 - `Select` keeps its value when its options are re-rendered: a refetch whose `<For>` replaced every `<option>` dropped the chosen one and the native select fell back to the first option. The value is now re-applied whenever the rendered option nodes change (it also pre-selects reliably when the options arrive after the value).
