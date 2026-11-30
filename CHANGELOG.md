@@ -6,6 +6,8 @@ changes, `patch` for fixes).
 
 ## [Unreleased]
 
+## [0.41.0] — 2026-11-30
+
 ### Added
 
 - `Kanban` `layout` prop: `'grid'` (new default, responsive: 1 column on phones, 2 from `md`, one per column up to 5 from `xl`) or `'scroll'` (the previous fixed-width row, now with scroll snapping).
