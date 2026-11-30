@@ -1,6 +1,6 @@
 // Controlled native <select>.
 import type { JSX, ParentProps } from 'solid-js'
-import { createEffect, splitProps } from 'solid-js'
+import { children, createEffect, splitProps } from 'solid-js'
 
 import { cn } from '../lib/cn'
 
@@ -32,13 +32,15 @@ export function Select(props: SelectProps): JSX.Element {
   const [local, rest] = splitProps(props, ['value', 'onChange', 'class', 'children'])
   let el!: HTMLSelectElement
   // A native <select> silently drops its value when the matching <option> isn't
-  // in the DOM yet — e.g. options loaded async, or the value set (edit form)
-  // before the options mount. The declarative `value` below covers the common
-  // case; this effect re-applies it whenever EITHER the value or the option set
-  // changes, so edit forms reliably pre-select.
+  // in the DOM: options loaded async, the value set (edit form) before the
+  // options mount, or a refetch whose <For> replaces every <option> (the chosen
+  // one is removed and the select falls back to the first). `children()`
+  // resolves the options into a memo, so this effect re-applies the value
+  // whenever EITHER the value or the rendered option nodes change.
+  const options = children(() => local.children)
   createEffect(() => {
     const v = local.value ?? ''
-    void local.children // track option changes
+    options()
     if (el && el.value !== v) el.value = v
   })
   return (
@@ -49,7 +51,7 @@ export function Select(props: SelectProps): JSX.Element {
       onChange={(ev) => local.onChange(ev.currentTarget.value)}
       {...rest}
     >
-      {local.children}
+      {options()}
     </select>
   )
 }
