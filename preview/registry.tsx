@@ -7924,6 +7924,7 @@ const [burst, setBurst] = createSignal(0)
           title: 'Review',
           cards: [{ id: 'r-2', title: 'Invoice 0042', data: { client: 'Globex', total: '$860' } }],
         },
+        { id: 'r3', title: 'Done', cards: [] },
       ]
       return (
         <div class="w-full space-y-6">
@@ -7934,6 +7935,7 @@ const [burst, setBurst] = createSignal(0)
             <UI.Kanban
               columns={rich}
               draggable={false}
+              renderEmpty={() => 'Nothing here yet.'}
               renderHeader={(c) => (
                 <div class="border-b border-border p-3 font-semibold">{c.title} board</div>
               )}
@@ -7966,6 +7968,7 @@ const [cols, setCols] = createSignal(columns)
   columns={columns}
   draggable={false}
   renderHeader={(col) => <h3>{col.title}</h3>}
+  renderEmpty={() => 'Nothing here yet.'}
   renderCard={(card, col) => <MyRow row={card.data} />}
 />`,
   },

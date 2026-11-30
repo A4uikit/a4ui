@@ -52,6 +52,8 @@ export interface KanbanProps {
   renderCard?: (card: KanbanCard, column: KanbanColumn) => JSX.Element
   /** Replaces the default column header (title + count badge + limit warning). */
   renderHeader?: (column: KanbanColumn) => JSX.Element
+  /** Shown inside a column with no cards (e.g. "Nothing here yet"). Without it an empty column stays blank. */
+  renderEmpty?: (column: KanbanColumn) => JSX.Element
   /** Set `false` for a read-only board: no grip handle and no drag. Default `true`. */
   draggable?: boolean
   class?: string
@@ -294,6 +296,9 @@ export function Kanban(props: KanbanProps): JSX.Element {
                       )
                     }}
                   </For>
+                  <Show when={props.renderEmpty && count() === 0}>
+                    <li class="px-1 py-2 text-sm text-muted-foreground">{props.renderEmpty!(column)}</li>
+                  </Show>
                 </ul>
               </Card>
             </section>
