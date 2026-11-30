@@ -2459,6 +2459,9 @@ flyToCart(productEl, cartIconEl, { image: product.image, onArrive: () => addToCa
     ),
     code: `<BarChart data={[{ label: 'Mon', value: 12 }, …]} />
 
+// Negative values grow down from a zero baseline (negativeTone, default 'destructive')
+<BarChart data={[{ label: 'Q1', value: 18 }, { label: 'Q2', value: -7 }]} />
+
 // Multi-series: mode="stacked" | "grouped"
 <BarChart
   mode="stacked"
@@ -2466,6 +2469,21 @@ flyToCart(productEl, cartIconEl, { image: product.image, onArrive: () => addToCa
   data={[{ label: 'Mon', values: { web: 12, app: 5 } }, …]}
 />`,
     variants: [
+      {
+        label: 'Negative values',
+        demo: () => (
+          <div class="w-full max-w-md" data-testid="bar-signed">
+            <Charts.BarChart
+              data={[
+                { label: 'Q1', value: 18 },
+                { label: 'Q2', value: -7 },
+                { label: 'Q3', value: 12 },
+                { label: 'Q4', value: -3 },
+              ]}
+            />
+          </div>
+        ),
+      },
       {
         label: 'Stacked',
         demo: () => (

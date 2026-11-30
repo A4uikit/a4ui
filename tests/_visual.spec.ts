@@ -27,3 +27,11 @@ for (const id of IDS) {
     await expect(demo).toHaveScreenshot(`${id}.png`)
   })
 }
+
+// A variant, not a whole demo: BarChart with negative values (zero baseline, negative tone).
+test('visual: bar-chart negatives', async ({ page }) => {
+  await page.goto('/#/bar-chart')
+  const chart = page.getByTestId('bar-signed')
+  await expect(chart).toBeVisible()
+  await expect(chart).toHaveScreenshot('bar-chart-negatives.png')
+})
