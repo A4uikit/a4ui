@@ -609,3 +609,26 @@ test.describe('examples', () => {
     })
   }
 })
+
+test.describe('kanban', () => {
+  test('draggable=false has no grip; renderCard/renderHeader render', async ({ page }) => {
+    await page.goto('/#/kanban')
+    const rich = page.getByTestId('kanban-rich')
+    await expect(rich.getByText('Quote request · Acme')).toBeVisible()
+    await expect(rich.getByText('Backlog board')).toBeVisible()
+    await expect(rich.getByRole('region', { name: 'Backlog' })).toBeVisible()
+    await expect(rich.getByRole('button', { name: 'Drag to move card' })).toHaveCount(0)
+    await expect(
+      page.getByTestId('kanban-grid').getByRole('button', { name: 'Drag to move card' }).first(),
+    ).toBeVisible()
+  })
+
+  test('grid layout has no horizontal overflow at 360px', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto('/#/kanban')
+    const board = page.getByTestId('kanban-grid').locator('> div').first()
+    await expect(board).toBeVisible()
+    const over = await board.evaluate((el) => el.scrollWidth - el.clientWidth)
+    expect(over).toBeLessThanOrEqual(0)
+  })
+})

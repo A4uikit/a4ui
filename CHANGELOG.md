@@ -6,6 +6,15 @@ changes, `patch` for fixes).
 
 ## [Unreleased]
 
+### Added
+
+- `Kanban` `layout` prop: `'grid'` (new default, responsive: 1 column on phones, 2 from `md`, one per column up to 5 from `xl`) or `'scroll'` (the previous fixed-width row, now with scroll snapping).
+- `Kanban` `renderCard`, `renderHeader` and `draggable` props; `KanbanCard<T>` gains optional `data`.
+
+### Changed
+
+- `Kanban` columns are now `<section aria-label>` regions and cards `<ul>`/`<li>` items. The default layout is the grid; pass `layout="scroll"` to keep the old behavior.
+
 ## [0.40.0] — 2026-11-25
 
 ### Added

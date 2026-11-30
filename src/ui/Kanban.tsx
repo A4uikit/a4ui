@@ -14,13 +14,15 @@ import { Badge } from './Badge'
 import { Card } from './Card'
 
 /** A single card on a {@link Kanban} board. */
-export interface KanbanCard {
+export interface KanbanCard<T = unknown> {
   /** Stable unique id (used for drag tracking + list keying). */
   id: string
   /** Card body — usually a title/label. */
   title: JSX.Element
   /** Optional trailing badge (e.g. priority, assignee initials). */
   badge?: JSX.Element
+  /** Optional caller data (e.g. your row), readable in `renderCard`. */
+  data?: T
 }
 
 /** A column of a {@link Kanban} board. */
@@ -40,7 +42,27 @@ export interface KanbanProps {
   columns: KanbanColumn[]
   /** Called with the full new columns array after any drag (reorder or move). */
   onChange?: (columns: KanbanColumn[]) => void
+  /**
+   * `'grid'` (default): responsive grid — 1 column on phones, 2 from `md`, one per
+   * column (max 5) from `xl`. `'scroll'`: a horizontally scrolling, snapping row of
+   * fixed-width columns.
+   */
+  layout?: 'grid' | 'scroll'
+  /** Renders the card body (replaces `title` + `badge`). Inner buttons/links stay clickable. */
+  renderCard?: (card: KanbanCard, column: KanbanColumn) => JSX.Element
+  /** Replaces the default column header (title + count badge + limit warning). */
+  renderHeader?: (column: KanbanColumn) => JSX.Element
+  /** Set `false` for a read-only board: no grip handle and no drag. Default `true`. */
+  draggable?: boolean
   class?: string
+}
+
+const XL_COLS: Record<number, string> = {
+  1: 'xl:grid-cols-1',
+  2: 'xl:grid-cols-2',
+  3: 'xl:grid-cols-3',
+  4: 'xl:grid-cols-4',
+  5: 'xl:grid-cols-5',
 }
 
 interface Drag {
@@ -80,7 +102,11 @@ export function Kanban(props: KanbanProps): JSX.Element {
   // eslint-disable-next-line solid/reactivity -- seed once; a createEffect below keeps it in sync
   const [local, setLocal] = createSignal<KanbanColumn[]>(props.columns)
   const [drag, setDrag] = createSignal<Drag | null>(null)
-  const listRefs: Record<string, HTMLDivElement | undefined> = {}
+  const listRefs: Record<string, HTMLElement | undefined> = {}
+  const sectionRefs: Record<string, HTMLElement | undefined> = {}
+  const isDraggable = () => props.draggable !== false
+  const isGrid = () => props.layout !== 'scroll'
+  const cols = () => Math.min(Math.max(local().length, 1), 5)
 
   createEffect(() => {
     const next = props.columns
@@ -105,13 +131,27 @@ export function Kanban(props: KanbanProps): JSX.Element {
     if (!d) return
 
     // Which column's list is the pointer over horizontally?
+    // (In the grid layout columns can wrap into rows, so prefer a column that
+    // contains the pointer on both axes, then fall back to the horizontal match.)
     let targetColumnId = d.currentColumnId
-    for (const [colId, el] of Object.entries(listRefs)) {
+    let found = false
+    for (const [colId, el] of Object.entries(sectionRefs)) {
       if (!el) continue
       const r = el.getBoundingClientRect()
-      if (e.clientX >= r.left && e.clientX <= r.right) {
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
         targetColumnId = colId
+        found = true
         break
+      }
+    }
+    if (!found) {
+      for (const [colId, el] of Object.entries(listRefs)) {
+        if (!el) continue
+        const r = el.getBoundingClientRect()
+        if (e.clientX >= r.left && e.clientX <= r.right) {
+          targetColumnId = colId
+          break
+        }
       }
     }
 
@@ -165,61 +205,98 @@ export function Kanban(props: KanbanProps): JSX.Element {
     window.addEventListener('pointerup', up)
   }
 
+  const Body = (p: { card: KanbanCard; column: KanbanColumn }): JSX.Element => (
+    <Show
+      when={props.renderCard}
+      fallback={
+        <>
+          <div class="min-w-0 flex-1">{p.card.title}</div>
+          <Show when={p.card.badge}>{p.card.badge}</Show>
+        </>
+      }
+    >
+      {(render) => <div class="min-w-0 flex-1">{render()(p.card, p.column)}</div>}
+    </Show>
+  )
+
   return (
-    <div class={cn('flex gap-4 overflow-x-auto pb-2', drag() && 'select-none', props.class)}>
+    <div
+      class={cn(
+        isGrid()
+          ? cn('grid grid-cols-1 items-start gap-4 md:grid-cols-2', XL_COLS[cols()])
+          : 'flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2',
+        drag() && 'select-none',
+        props.class,
+      )}
+    >
       <For each={local()}>
         {(column) => {
           const count = () => column.cards.length
           const overLimit = () => column.limit !== undefined && count() > column.limit
           return (
-            <Card glass class="flex w-72 shrink-0 flex-col">
-              <div class="flex items-center justify-between gap-2 border-b border-border p-3">
-                <h3 class="truncate font-semibold text-foreground">{column.title}</h3>
-                <Badge tone={overLimit() ? 'warning' : 'neutral'}>
-                  {column.limit !== undefined ? `${count()}/${column.limit}` : `${count()}`}
-                </Badge>
-              </div>
-              <div
-                ref={(el) => (listRefs[column.id] = el)}
-                class="flex min-h-[60px] flex-1 flex-col gap-2 overflow-y-auto p-3"
-              >
-                <For each={column.cards}>
-                  {(card) => {
-                    const isDragged = () => drag()?.cardId === card.id
-                    return (
-                      <Show
-                        when={!isDragged()}
-                        fallback={
-                          <div
-                            data-kanban-card={card.id}
-                            class="rounded-lg border-2 border-dashed border-primary/40 bg-primary/5"
-                            style={{ height: `${drag()?.height ?? 0}px` }}
-                          />
-                        }
-                      >
-                        <div
-                          data-kanban-card={card.id}
-                          tabIndex={0}
-                          class="flex items-center gap-2 rounded-lg border border-border bg-card p-2 text-card-foreground"
+            <section
+              aria-label={column.title}
+              ref={(el) => (sectionRefs[column.id] = el)}
+              class={cn(isGrid() ? 'min-w-0' : 'w-72 shrink-0 snap-start')}
+            >
+              <Card glass class="flex flex-col">
+                <Show
+                  when={props.renderHeader}
+                  fallback={
+                    <div class="flex items-center justify-between gap-2 border-b border-border p-3">
+                      <h3 class="truncate font-semibold text-foreground">{column.title}</h3>
+                      <Badge tone={overLimit() ? 'warning' : 'neutral'}>
+                        {column.limit !== undefined ? `${count()}/${column.limit}` : `${count()}`}
+                      </Badge>
+                    </div>
+                  }
+                >
+                  {(render) => render()(column)}
+                </Show>
+                <ul
+                  ref={(el) => (listRefs[column.id] = el)}
+                  class="m-0 flex min-h-[60px] flex-1 list-none flex-col gap-2 overflow-y-auto p-3"
+                >
+                  <For each={column.cards}>
+                    {(card) => {
+                      const isDragged = () => drag()?.cardId === card.id
+                      return (
+                        <Show
+                          when={!isDragged()}
+                          fallback={
+                            <li
+                              aria-hidden="true"
+                              data-kanban-card={card.id}
+                              class="rounded-lg border-2 border-dashed border-primary/40 bg-primary/5"
+                              style={{ height: `${drag()?.height ?? 0}px` }}
+                            />
+                          }
                         >
-                          <button
-                            type="button"
-                            onPointerDown={(e) => onDragStart(e, card, column.id)}
-                            style={{ 'touch-action': 'none' }}
-                            class="shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing"
-                            aria-label="Drag to move card"
+                          <li
+                            data-kanban-card={card.id}
+                            tabIndex={0}
+                            class="flex items-center gap-2 rounded-lg border border-border bg-card p-2 text-card-foreground"
                           >
-                            <GripVertical class="h-4 w-4" />
-                          </button>
-                          <div class="min-w-0 flex-1">{card.title}</div>
-                          <Show when={card.badge}>{card.badge}</Show>
-                        </div>
-                      </Show>
-                    )
-                  }}
-                </For>
-              </div>
-            </Card>
+                            <Show when={isDraggable()}>
+                              <button
+                                type="button"
+                                onPointerDown={(e) => onDragStart(e, card, column.id)}
+                                style={{ 'touch-action': 'none' }}
+                                class="shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing"
+                                aria-label="Drag to move card"
+                              >
+                                <GripVertical class="h-4 w-4" />
+                              </button>
+                            </Show>
+                            <Body card={card} column={column} />
+                          </li>
+                        </Show>
+                      )
+                    }}
+                  </For>
+                </ul>
+              </Card>
+            </section>
           )
         }}
       </For>
@@ -239,8 +316,10 @@ export function Kanban(props: KanbanProps): JSX.Element {
               <span class="shrink-0 text-muted-foreground">
                 <GripVertical class="h-4 w-4" />
               </span>
-              <div class="min-w-0 flex-1">{d().card.title}</div>
-              <Show when={d().card.badge}>{d().card.badge}</Show>
+              <Body
+                card={d().card}
+                column={local().find((c) => c.id === d().currentColumnId) ?? local()[0]}
+              />
             </div>
           </Portal>
         )}
