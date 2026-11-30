@@ -47,6 +47,23 @@ test.describe('multi-series charts', () => {
     await expect(demo.locator('rect[data-bar]')).toHaveCount(0)
   })
 
+  test('single mode with negatives: zero baseline, negative bars below it in the destructive tone', async ({
+    page,
+  }) => {
+    await page.goto('/#/bar-chart')
+    const chart = page.getByTestId('bar-signed')
+    const zero = await chart.locator('[data-zero]').boundingBox()
+    const q1 = await chart.locator('[data-bar][data-value="18"]').boundingBox()
+    const q2 = chart.locator('[data-bar][data-value="-7"]')
+    const q2box = await q2.boundingBox()
+    expect(zero && q1 && q2box).toBeTruthy()
+    // Positive bar ends at the baseline, negative bar starts at it; heights keep the 18 : 7 proportion.
+    expect(Math.abs(q1!.y + q1!.height - zero!.y)).toBeLessThanOrEqual(1)
+    expect(Math.abs(q2box!.y - zero!.y)).toBeLessThanOrEqual(1)
+    expect(q1!.height / q2box!.height).toBeCloseTo(18 / 7, 1)
+    await expect(q2).toHaveClass(/bg-destructive/)
+  })
+
   test('stacked bars: stack height equals the sum of its segments, in proportion to values', async ({
     page,
   }) => {

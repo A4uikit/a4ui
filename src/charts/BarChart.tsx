@@ -33,6 +33,11 @@ export interface BarChartProps {
   /** Fill color token. Default 'primary'. */
   tone?: 'primary' | 'accent'
   /**
+   * Fill for negative values in `single` mode, drawn below a zero baseline. Default 'destructive'.
+   * (`grouped` draws negatives below the baseline in their series color; `stacked` is positive-only.)
+   */
+  negativeTone?: 'destructive' | 'warning' | 'muted'
+  /**
    * `single` (default) draws one bar per datum from `value`; `stacked` and
    * `grouped` draw one segment / bar per entry of `series` from `values`.
    */
@@ -66,6 +71,12 @@ export function BarChart(props: BarChartProps): JSX.Element {
   )
 }
 
+const NEGATIVE_CLASS = {
+  destructive: 'bg-destructive',
+  warning: 'bg-amber-500',
+  muted: 'bg-muted-foreground',
+} as const
+
 function SingleBars(props: BarChartProps): JSX.Element {
   const value = (d: BarDatum): number => {
     if (d.value === undefined)
@@ -75,22 +86,85 @@ function SingleBars(props: BarChartProps): JSX.Element {
   const height = () => props.height ?? 160
   const tone = () => props.tone ?? 'primary'
   const max = () => Math.max(...props.data.map(value), 0) || 1
+  const min = () => Math.min(...props.data.map(value), 0)
   const barClass = () => (tone() === 'accent' ? 'bg-accent' : 'bg-primary')
 
   return (
-    <div class={cn('flex w-full items-end gap-2', props.class)} style={{ height: `${height()}px` }}>
-      <For each={props.data}>
-        {(datum) => (
-          <div class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-            <div
-              title={`${datum.label}: ${value(datum)}`}
-              class={cn('w-full rounded-t transition-all', barClass())}
-              style={{ height: `${Math.max((value(datum) / max()) * 100, 0)}%` }}
-            />
-            <span class="w-full truncate text-center text-xs text-muted-foreground">{datum.label}</span>
-          </div>
-        )}
-      </For>
+    <Show
+      when={min() < 0}
+      fallback={
+        <div class={cn('flex w-full items-end gap-2', props.class)} style={{ height: `${height()}px` }}>
+          <For each={props.data}>
+            {(datum) => (
+              <div class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+                <div
+                  title={`${datum.label}: ${value(datum)}`}
+                  class={cn('w-full rounded-t transition-all', barClass())}
+                  style={{ height: `${Math.max((value(datum) / max()) * 100, 0)}%` }}
+                />
+                <span class="w-full truncate text-center text-xs text-muted-foreground">{datum.label}</span>
+              </div>
+            )}
+          </For>
+        </div>
+      }
+    >
+      <SignedBars {...props} value={value} barClass={barClass()} />
+    </Show>
+  )
+}
+
+/**
+ * Single-mode bars when some value is negative: the plot is split at a zero baseline in proportion
+ * to the largest positive and negative values; positive bars grow up from it, negative ones down in
+ * `negativeTone`. Kept apart from the all-positive layout so existing charts render exactly as before.
+ */
+function SignedBars(
+  props: BarChartProps & { value: (d: BarDatum) => number; barClass: string },
+): JSX.Element {
+  const top = () => Math.max(...props.data.map(props.value), 0)
+  const bottom = () => Math.min(...props.data.map(props.value), 0)
+  const range = () => top() - bottom() || 1
+  const zero = () => (top() / range()) * 100
+  const negClass = () => NEGATIVE_CLASS[props.negativeTone ?? 'destructive']
+
+  return (
+    <div class={cn('w-full', props.class)} data-chart="bar" data-signed>
+      <div class="relative flex w-full gap-2" style={{ height: `${props.height ?? 160}px` }}>
+        <div
+          data-zero
+          class="pointer-events-none absolute inset-x-0 border-t border-border"
+          style={{ top: `${zero()}%` }}
+        />
+        <For each={props.data}>
+          {(datum) => {
+            const v = () => props.value(datum)
+            return (
+              <div class="relative h-full min-w-0 flex-1">
+                <div
+                  data-bar
+                  data-value={v()}
+                  title={`${datum.label}: ${v()}`}
+                  class={cn(
+                    'absolute inset-x-0 transition-all',
+                    v() < 0 ? cn('rounded-b', negClass()) : cn('rounded-t', props.barClass),
+                  )}
+                  style={
+                    v() < 0
+                      ? { top: `${zero()}%`, height: `${(-v() / range()) * 100}%` }
+                      : { top: `${((top() - v()) / range()) * 100}%`, height: `${(v() / range()) * 100}%` }
+                  }
+                />
+              </div>
+            )
+          }}
+        </For>
+      </div>
+      <div class="mt-1 flex w-full gap-2 text-xs text-muted-foreground">
+        <For each={props.data}>
+          {(d) => <span class="min-w-0 flex-1 truncate text-center">{d.label}</span>}
+        </For>
+      </div>
     </div>
   )
 }
@@ -122,6 +196,12 @@ function MultiBars(props: BarChartProps): JSX.Element {
     )
     return Math.max(...perCat, 0) || 1
   })
+  // Grouped bars may go below zero; stacked stays positive-only.
+  const min = createMemo(() =>
+    stacked() ? 0 : Math.min(0, ...props.data.flatMap((d) => visible().map((s) => val(d, s.key)))),
+  )
+  const scale = () => height() / (max() - min())
+  const baseline = () => max() * scale()
 
   const bars = createMemo(() => {
     const n = props.data.length
@@ -146,7 +226,7 @@ function MultiBars(props: BarChartProps): JSX.Element {
         let acc = 0
         vis.forEach((s) => {
           const v = val(d, s.key)
-          const h = (v / max()) * height()
+          const h = v * scale()
           acc += h
           out.push({
             cat,
@@ -166,14 +246,14 @@ function MultiBars(props: BarChartProps): JSX.Element {
         const w = m > 0 ? (groupW - gap * (m - 1)) / m : 0
         vis.forEach((s, k) => {
           const v = val(d, s.key)
-          const h = (v / max()) * height()
+          const h = Math.abs(v) * scale()
           out.push({
             cat,
             key: s.key,
             label: s.label,
             value: v,
             x: cat * band + band * 0.1 + k * (w + gap),
-            y: height() - h,
+            y: v < 0 ? baseline() : baseline() - h,
             w,
             h,
             color: colorOf(s.key),
@@ -245,6 +325,17 @@ function MultiBars(props: BarChartProps): JSX.Element {
               width={VIEW_W / props.data.length}
               height={height()}
               fill="hsl(var(--muted) / 0.4)"
+            />
+          </Show>
+          <Show when={min() < 0}>
+            <line
+              data-zero
+              x1={0}
+              x2={VIEW_W}
+              y1={baseline()}
+              y2={baseline()}
+              stroke="hsl(var(--border))"
+              stroke-width={1}
             />
           </Show>
           <For each={bars()}>
