@@ -1,16 +1,29 @@
 name: Publish to npm
 
-# Publishes @a4ui/core to npm when you cut a GitHub Release. Uses npm "trusted
-# publishing" (OIDC) — no token or passkey needed; the CI proves its identity to
-# npm via OpenID Connect. `--provenance` attaches a verifiable link between the
-# package and this workflow/commit.
+# Releases @a4ui/core on its own: merging a `package.json` version bump to `main`
+# publishes it to npm and creates the matching GitHub Release (vX.Y.Z, notes from
+# the commits). Nothing else to cut by hand.
+#
+# Uses npm "trusted publishing" (OIDC): no token or passkey; the CI proves its
+# identity to npm via OpenID Connect, and `--provenance` links the package to this
+# workflow/commit. The Trusted Publisher on npmjs.com is tied to this filename.
+#
+# A Release cut by hand (or a manual run) still publishes, and every path skips
+# when that version is already on npm, so a bump is published exactly once.
 on:
+  push:
+    branches: [main]
+    paths: [package.json]
   release:
     types: [published]
   workflow_dispatch:
 
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
 permissions:
-  contents: read
+  contents: write # create the tag + GitHub Release
   id-token: write # required for npm trusted publishing (OIDC)
 
 env:
@@ -25,7 +38,36 @@ jobs:
         with:
           node-version: 22
           registry-url: 'https://registry.npmjs.org'
+
+      - name: New version?
+        id: v
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "@a4ui/core@$VERSION" version >/dev/null 2>&1; then
+            echo "@a4ui/core@$VERSION is already on npm: nothing to publish."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # Trusted publishing needs a recent npm (OIDC support landed in 11.5+).
-      - run: npm install -g npm@latest
-      - run: npm ci
-      - run: npm publish --provenance --access public
+      - if: steps.v.outputs.new == 'true'
+        run: npm install -g npm@latest
+      - if: steps.v.outputs.new == 'true'
+        run: npm ci
+      # `prepublishOnly` runs `validate` (typecheck · lint · format · unit · build · test:package) as the gate.
+      - if: steps.v.outputs.new == 'true'
+        run: npm publish --provenance --access public
+
+      - name: GitHub Release
+        if: steps.v.outputs.new == 'true' && github.event_name != 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.v.outputs.version }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already has a Release."
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+          fi
