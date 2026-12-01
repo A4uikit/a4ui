@@ -46,9 +46,9 @@ See **[AGENTS.md](./AGENTS.md)** for the full repo layout and workflow.
 ## Releasing (maintainers)
 
 ```bash
-npm version patch     # or minor / major
-git push && git push --tags
-gh release create vX.Y.Z --generate-notes
+npm version patch --no-git-tag-version   # or minor / major
+# move CHANGELOG `Unreleased` under the new version, commit, merge to main
 ```
 
-Creating the GitHub Release publishes to npm automatically via OIDC (no tokens).
+Merging the version bump to `main` publishes to npm via OIDC (no tokens) and creates
+the `vX.Y.Z` GitHub Release on its own (`.github/workflows/publish.yml`).

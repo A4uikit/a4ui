@@ -138,9 +138,10 @@ By change type, update:
 - **A public integration path** (SSR, Web Components, subpaths) → `INTEGRATIONS.md`
   and, if it's a build-time claim, the `examples/*` consumer apps (CI builds them).
 - **Release** → bump `package.json` `version` (source auto-syncs), move the
-  `CHANGELOG.md` `Unreleased` items under the new version, then cut a GitHub
-  Release (fires `publish.yml`). `prepublishOnly` runs `validate` (typecheck ·
-  lint · format:check · unit · build · test:package) as the gate.
+  `CHANGELOG.md` `Unreleased` items under the new version and merge to `main`:
+  `publish.yml` publishes to npm and creates the `vX.Y.Z` GitHub Release on its own.
+  `prepublishOnly` runs `validate` (typecheck · lint · format:check · unit · build ·
+  test:package) as the gate.
 
 ## Adding a theme — the recipe
 
@@ -193,18 +194,18 @@ git push origin main                       # → GitHub Actions redeploys the do
 
 Keep `npm run typecheck` / `npm run build` / `npm test` green before pushing.
 
-**2. Publishing a new npm version** — cut a release; CI publishes via OIDC (no token).
+**2. Publishing a new npm version** — bump the version and merge to `main`; CI does the rest.
 
 ```bash
-npm version patch     # 0.1.1 → 0.1.2  (fix) · minor = feature · major = breaking
-git push && git push --tags
-gh release create vX.Y.Z --generate-notes
+npm version patch --no-git-tag-version   # 0.1.1 → 0.1.2  (fix) · minor = feature · major = breaking
+# move CHANGELOG `Unreleased` under the new version, commit, push / merge to main
 ```
 
-`npm version` bumps `package.json` + creates the `vX.Y.Z` tag. Creating the GitHub
-Release triggers `.github/workflows/publish.yml`, which runs
-`npm publish --provenance --access public` via **OIDC trusted publishing** — no
-tokens, no passkey, no 2FA prompt.
+When a `package.json` change lands on `main` with a version that isn't on npm yet,
+`.github/workflows/publish.yml` runs `npm publish --provenance --access public` via
+**OIDC trusted publishing** (no tokens, no passkey, no 2FA prompt) and then creates the
+`vX.Y.Z` tag + GitHub Release with generated notes. A Release cut by hand still
+publishes; a version already on npm is skipped, so nothing is published twice.
 
 > Semver (pre-1.0): `patch` for fixes, `minor` for features **or** behavior
 > changes, `major` once the API stabilizes.
