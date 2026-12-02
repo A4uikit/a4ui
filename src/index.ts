@@ -115,6 +115,18 @@ export {
 export { Modal } from './ui/Modal'
 export { PageHeader } from './ui/PageHeader'
 export { Pagination } from './ui/Pagination'
+export {
+  ShowMore,
+  createShowMore,
+  markRecent,
+  isRecent,
+  SHOW_MORE_BATCH,
+  SHOW_MORE_SHORT_BATCH,
+  type ShowMoreLabels,
+  type ShowMoreOptions,
+  type ShowMoreProps,
+  type ShowMoreVirtualize,
+} from './ui/ShowMore'
 export { Select } from './ui/Select'
 export { Spinner } from './ui/Spinner'
 export { Stat, type StatTone } from './ui/Stat'

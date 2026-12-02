@@ -19,7 +19,7 @@ Ships both as SolidJS components and as a **Web Components** bundle
     DataGrid, Tree/TreeSelect/Cascader, ColorPicker, Comment, Tour,
     NotificationCenter, Command, Sortable, Clock, CalendarHeatmap, Item, ScrollArea,
     Sidebar, Field, InputGroup, ButtonGroup, Menubar, NavigationMenu, Questionnaire,
-    Attachment, ChatMarker, Prose, DirectionProvider (RTL; portaled overlays copy its `dir`
+    Attachment, ChatMarker, Prose, ShowMore (batched long lists; `markRecent` pins), DirectionProvider (RTL; portaled overlays copy its `dir`
     via `portalDir` in `src/lib/direction.ts`),
     and the data-driven page sections (SiteNav, Hero, FeatureGrid, Testimonials,
     Faq, CtaBanner, ContactSection, SiteFooter, TeamGrid, sharing

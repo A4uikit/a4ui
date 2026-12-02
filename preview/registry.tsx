@@ -2739,6 +2739,41 @@ flyToCart(productEl, cartIconEl, { image: product.image, onArrive: () => addToCa
 />`,
   },
   {
+    id: 'show-more',
+    title: 'ShowMore',
+    group: 'Data',
+    blurb:
+      'A long list in batches: "Show 20 more · Show all", back to the first batch when a filter changes; recent rows can go first. Past 100 rows "all" can render through VirtualList.',
+    controls: {
+      total: { type: 'number', label: 'total', default: 47, min: 1, max: 1000 },
+      batch: { type: 'number', label: 'batch', default: 10, min: 1, max: 50 },
+    },
+    demo: (c) => {
+      const rows = () => Array.from({ length: c.total as number }, (_, i) => `Order ${i + 1}`)
+      return (
+        <div class="w-full max-w-md rounded-md border border-border p-2">
+          <UI.ShowMore
+            each={rows()}
+            noun="orders"
+            batch={c.batch as number}
+            virtualize={{ estimateSize: 32, class: 'max-h-[60vh]' }}
+          >
+            {(row) => <div class="border-b border-border px-2 py-1.5 text-sm">{row()}</div>}
+          </UI.ShowMore>
+        </div>
+      )
+    },
+    code: (c) => `<ShowMore
+  each={orders()}
+  noun="orders"
+  batch={${c.batch}}
+  pin={(o) => isRecent(o.id)}
+  virtualize={{ estimateSize: 32, class: 'max-h-[60vh]' }}
+>
+  {(o) => <OrderRow order={o()} />}
+</ShowMore>`,
+  },
+  {
     id: 'avatar',
     title: 'Avatar',
     group: 'Data',
