@@ -6,6 +6,13 @@ changes, `patch` for fixes).
 
 ## [Unreleased]
 
+## [0.44.0] — 2026-12-01
+
+### Added
+
+- `ShowMore` / `createShowMore`: a long list in batches with a "Show N more · Show all" footer (`data-testid="show-more"`). `batch` (default `SHOW_MORE_BATCH` = 20, `SHOW_MORE_SHORT_BATCH` = 3), `resetOn` (back to the first batch when a filter changes), `pin` (rows first) and the page-session registry `markRecent(id)` / `isRecent(id)` so what was just created is never hidden past a batch. Strings via `labels` (or `noun` for the default summary), `buttonClass` for touch targets and `summaryClass` for the count. `<ShowMore virtualize={{ estimateSize, class, threshold? }}>` renders through `VirtualList` once more than `threshold` (default 100) rows are shown, so "Show all" never mounts hundreds of rows.
+- `VirtualList` `measure`: rows of varying height are measured once rendered (`estimateSize` is the first guess) instead of being given a fixed height.
+
 ## [0.43.1] — 2026-11-30
 
 ### Fixed
