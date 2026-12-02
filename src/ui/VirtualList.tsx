@@ -20,6 +20,9 @@ interface VirtualListProps<T> {
   overscan?: number
   /** Scroll-container classes. MUST constrain height (e.g. "h-[65vh]"). */
   class?: string
+  /** Rows of varying height: each row is measured once rendered (`estimateSize` is only the first
+      guess) instead of being given exactly `estimateSize` px. */
+  measure?: boolean
   /** Row renderer. `index` is an accessor so it stays reactive as rows recycle. */
   children: (item: T, index: Accessor<number>) => JSX.Element
 }
@@ -62,12 +65,14 @@ export function VirtualList<T>(props: VirtualListProps<T>): JSX.Element {
         <For each={virt.getVirtualItems()}>
           {(vi) => (
             <div
+              data-index={vi.index}
+              ref={(el) => props.measure && queueMicrotask(() => virt.measureElement(el))}
               style={{
                 position: 'absolute',
                 top: '0',
                 left: '0',
                 width: '100%',
-                height: `${vi.size}px`,
+                height: props.measure ? undefined : `${vi.size}px`,
                 transform: `translateY(${vi.start}px)`,
               }}
             >

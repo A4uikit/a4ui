@@ -212,6 +212,28 @@ test.describe('interactions', () => {
     await expect(page.getByText(/Page\s*2\s*of/)).toBeVisible()
   })
 
+  test('show-more grows by batches, then "all" virtualizes a long list', async ({ page }) => {
+    await page.goto('/#/show-more')
+    const footer = page.getByTestId('show-more')
+    const rows = page.getByText(/^Order \d+$/)
+    await expect(footer).toContainText('10 of 47 orders')
+    await footer.getByRole('button', { name: 'Show 10 more' }).click()
+    await expect(footer).toContainText('20 of 47 orders')
+    await footer.getByRole('button', { name: 'Show all' }).click()
+    await expect(footer).toHaveCount(0)
+    await expect(rows).toHaveCount(47)
+    // Past 100 rows, "all" mounts only what is in view.
+    // The first control of the panel is `total` (its NumberInput has no accessible name of its own).
+    const total = page.getByRole('spinbutton').first()
+    await total.fill('300')
+    await total.press('Tab')
+    await expect(footer).toContainText('of 300 orders')
+    await footer.getByRole('button', { name: 'Show all' }).click()
+    await expect(footer).toHaveCount(0)
+    await expect(rows.first()).toBeVisible()
+    expect(await rows.count()).toBeLessThan(100)
+  })
+
   test('button doc control updates the code block', async ({ page }) => {
     await page.goto('/#/button')
     // Toggle the `disabled` control; the code block should reflect it.

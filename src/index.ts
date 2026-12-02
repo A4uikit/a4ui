@@ -8,7 +8,7 @@
 //   import '@a4ui/core/styles.css'
 //   import { Button, Card, Modal } from '@a4ui/core'
 
-export const A4UI_VERSION = '0.43.1'
+export const A4UI_VERSION = '0.44.0'
 
 // Helpers (src/lib) — generic, framework-level utilities.
 export { cn } from './lib/cn'
@@ -115,6 +115,18 @@ export {
 export { Modal } from './ui/Modal'
 export { PageHeader } from './ui/PageHeader'
 export { Pagination } from './ui/Pagination'
+export {
+  ShowMore,
+  createShowMore,
+  markRecent,
+  isRecent,
+  SHOW_MORE_BATCH,
+  SHOW_MORE_SHORT_BATCH,
+  type ShowMoreLabels,
+  type ShowMoreOptions,
+  type ShowMoreProps,
+  type ShowMoreVirtualize,
+} from './ui/ShowMore'
 export { Select } from './ui/Select'
 export { Spinner } from './ui/Spinner'
 export { Stat, type StatTone } from './ui/Stat'
